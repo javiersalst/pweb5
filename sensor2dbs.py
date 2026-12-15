@@ -54,7 +54,7 @@ def controlLightColor():
 			last_value[6] = green
 			print("green:" + str(green))
 			response = http.request('PUT', server+'green/'+str(green))
-	except ValueEror:
+	except ValueError:
 		print ('Error al consultar de base de datos o conectar con iroom')
 	try:
 		cursor.execute ("""SELECT valor FROM sensors WHERE nombre='blue' order by time desc""")

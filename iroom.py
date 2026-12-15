@@ -13,7 +13,6 @@ app = Flask(__name__)
 app.config.from_object(__name__)
 app.config.from_envvar('IROOM_SETTINGS', silent=True)
 mysql.init_app(app)
-last_value = [0,0,0,0,0]
 SENSORES = [
 	('temperature', 'temperatura', 0),
 	('humidity', 'humedad', 1),
@@ -22,6 +21,7 @@ SENSORES = [
 	('motion', 'movimiento', 4),
 ]
 def event_sensor():
+	last_value = [-1,-1,-1,-1,-1]
 	while True:		   
 		conn = mysql.connect()
 		cursor = conn.cursor()
@@ -82,6 +82,23 @@ def logout():
 	return redirect(url_for('main'))
 
 
+@app.route('/URL/<codigo>')
+def acortador(codigo):
+	if not session.get('logged_in'):
+		return redirect(url_for('login'))
+	conn = mysql.connect()
+	cursor = conn.cursor()
+	try:
+		cursor.execute ("SELECT url FROM urls WHERE codigo=%s LIMIT 1",(codigo,))
+		fila = cursor.fetchone()
+	finally:
+		cursor.close()
+		conn.close()
+	if fila is not None:
+		return redirect(fila[0], code=302)
+	return redirect(url_for('main'))
+
+
 @app.route('/iluminacion')
 def iluminacion():
 	return render_template('iluminacion.html')
@@ -89,11 +106,23 @@ def iluminacion():
 
 @app.route('/setcolor', methods=['GET'])
 def setcolor():
-	
-	"""
-		PARTE 3: INSERTE AQUI EL CÓDIGO PARA GUARDAR EL COLOR DE LA BASE DE DATOS 
-		CUANDO SE RECIBE DESDE EL CLIENTE POR AJAX
-	""" 
+	color = request.args.get('color')
+	red = int('0x' + color[1:3], 16)
+	green = int('0x' + color[3:5], 16)
+	blue = int('0x' + color[5:7], 16)
+	conn = mysql.connect()
+	cursor = conn.cursor()
+	try:
+		cursor.execute ("INSERT INTO sensors(nombre, valor) VALUES (%s, %s)",('red', red))
+		cursor.execute ("INSERT INTO sensors(nombre, valor) VALUES (%s, %s)",('green', green))
+		cursor.execute ("INSERT INTO sensors(nombre, valor) VALUES (%s, %s)",('blue', blue))
+		conn.commit()
+		print("red:" + str(red) + " green:" + str(green) + " blue:" + str(blue))
+	finally:
+		cursor.close()
+		conn.close()
+	return jsonify(color=color)
+
 
 if __name__=='__main__':
 	with app.test_request_context():
