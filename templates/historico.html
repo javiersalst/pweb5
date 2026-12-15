@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+{% endblock %}
+{% block body %}
+{% if session.logged_in %}
+  <div id="historico">
+    <h2>Histórico</h2>
+    <form action="{{ url_for('historico') }}" method="get">
+      <select name="sensor" onchange="this.form.submit()">
+      {% for clave, nombre in nombres.items() %}
+        <option value="{{ clave }}" {% if clave == sensor %}selected{% endif %}>{{ nombre }}</option>
+      {% endfor %}
+      </select>
+    </form>
+    {% if valores %}
+      <canvas id="grafica"></canvas>
+      <p>Últimos {{ valores|length }} valores. Mínimo: {{ valores|min }} - Máximo: {{ valores|max }}</p>
+    {% else %}
+      <p>No hay datos de este sensor.</p>
+    {% endif %}
+  </div>
+
+  <script type="text/javascript">
+    var horas = {{ horas|tojson }};
+    var valores = {{ valores|tojson }};
+    if (valores.length > 0) {
+      new Chart(document.getElementById('grafica'), {
+        type: 'line',
+        data: {
+          labels: horas,
+          datasets: [{
+            label: "{{ nombres[sensor] }}",
+            data: valores,
+            borderColor: '#377ba8',
+            fill: false
+          }]
+        }
+      });
+    }
+  </script>
+{% endif %}
+{% endblock %}

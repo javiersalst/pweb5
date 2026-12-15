@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% block head %}
+
+{% endblock %}
+{% block body %}
+{% if session.logged_in %}
+  <div id="urls">
+    <h2>Recortador de URLs</h2>
+    <form action="{{ url_for('urls') }}" method="post">
+      <dl>
+        <dt>URL:
+        <dd><input type="text" name="url" size="35" placeholder="https://...">
+        <dt>Código (si lo dejas vacío se genera uno):
+        <dd><input type="text" name="codigo" size="10">
+        <dd><input type="submit" value="Acortar">
+      </dl>
+    </form>
+
+    <table>
+      <tr><th>Código</th><th>URL</th></tr>
+      {% for codigo, url in lista %}
+      <tr>
+        <td><a href="{{ servidor }}URL/{{ codigo }}">{{ codigo }}</a></td>
+        <td>{{ url }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

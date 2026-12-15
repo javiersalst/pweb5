@@ -5,6 +5,8 @@ from flask import Flask, url_for, session, render_template, Response, request, f
 from flaskext.mysql import MySQL
 import json
 import time
+import random
+import string
 
 
 mysql = MySQL()
@@ -20,6 +22,13 @@ SENSORES = [
 	('sound', 'sonido', 3),
 	('motion', 'movimiento', 4),
 ]
+NOMBRES = {
+	'temperature': 'Temperatura',
+	'humidity': 'Humedad',
+	'light': 'Nivel de luz',
+	'sound': 'Nivel de sonido',
+	'motion': 'Movimiento',
+}
 def event_sensor():
 	last_value = [-1,-1,-1,-1,-1]
 	while True:		   
@@ -97,6 +106,62 @@ def acortador(codigo):
 	if fila is not None:
 		return redirect(fila[0], code=302)
 	return redirect(url_for('main'))
+
+
+# MEJORA 1: evolucion historica de un sensor
+@app.route('/historico')
+def historico():
+	if not session.get('logged_in'):
+		return redirect(url_for('login'))
+	sensor = request.args.get('sensor', 'temperature')
+	if sensor not in NOMBRES:
+		sensor = 'temperature'
+	conn = mysql.connect()
+	cursor = conn.cursor()
+	try:
+		cursor.execute ("SELECT time, valor FROM sensors WHERE nombre=%s ORDER BY time DESC LIMIT 30",(sensor,))
+		filas = cursor.fetchall()
+	finally:
+		cursor.close()
+		conn.close()
+	filas = filas[::-1]
+	horas = [fila[0].strftime('%H:%M:%S') for fila in filas]
+	valores = [int(fila[1]) for fila in filas]
+	return render_template('historico.html', sensor=sensor, nombres=NOMBRES, horas=horas, valores=valores)
+
+
+# MEJORA 2: insertar URLs en el recortador desde la web
+@app.route('/urls', methods=['GET', 'POST'])
+def urls():
+	if not session.get('logged_in'):
+		return redirect(url_for('login'))
+	conn = mysql.connect()
+	cursor = conn.cursor()
+	try:
+		if request.method == 'POST':
+			codigo = request.form['codigo'].strip()
+			url = request.form['url'].strip()
+			if codigo == '':
+				codigo = ''.join(random.choice(string.ascii_letters + string.digits) for i in range(5))
+			if not codigo.isalnum() or len(codigo) > 20:
+				flash('El codigo solo puede tener letras y numeros (maximo 20)')
+			elif not url.startswith('http://') and not url.startswith('https://'):
+				flash('La URL tiene que empezar por http:// o https://')
+			else:
+				cursor.execute ("SELECT codigo FROM urls WHERE codigo=%s",(codigo,))
+				if cursor.fetchone() is not None:
+					flash('El codigo ' + codigo + ' ya existe')
+				else:
+					cursor.execute ("INSERT INTO urls(codigo, url) VALUES (%s, %s)",(codigo, url))
+					conn.commit()
+					flash('URL acortada: ' + request.host_url + 'URL/' + codigo)
+			return redirect(url_for('urls'))
+		cursor.execute ("SELECT codigo, url FROM urls ORDER BY codigo")
+		lista = cursor.fetchall()
+	finally:
+		cursor.close()
+		conn.close()
+	return render_template('urls.html', lista=lista, servidor=request.host_url)
 
 
 @app.route('/iluminacion')
