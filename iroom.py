@@ -15,6 +15,13 @@ app = Flask(__name__)
 app.config.from_object(__name__)
 app.config.from_envvar('IROOM_SETTINGS', silent=True)
 mysql.init_app(app)
+app.secret_key = 'clave-secreta-iroom'
+app.config['USERNAME'] = 'adminroom'
+app.config['PASSWORD'] = 'admin'
+app.config['MYSQL_DATABASE_HOST'] = 'localhost'
+app.config['MYSQL_DATABASE_USER'] = 'adroom'
+app.config['MYSQL_DATABASE_PASSWORD'] = 'adminroom'
+app.config['MYSQL_DATABASE_DB'] = 'iroom'
 SENSORES = [
 	('temperature', 'temperatura', 0),
 	('humidity', 'humedad', 1),
